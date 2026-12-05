@@ -2,7 +2,7 @@
 
 **Renan de Luca Avila · EAD6034 – Econometria de Séries Temporais · FEA-USP.**
 
-[Slides finais](resultados/seminario_final.pdf) · [Roteiro de fala](roteiro_seminario.md) · [PDF do checkpoint](resultados/checkpoint_19_11.pdf) · [Tabela lado a lado](resultados/tabela_I.csv) · [Dados e fontes](dados/README.md) · [Estimador em Python](estimate.py) · [Especificações alternativas](resultados/sensibilidade.csv)
+[Slides finais](resultados/seminario_final.pdf) · [Roteiro de fala](roteiro_seminario.md) · [PDF do checkpoint](resultados/checkpoint_19_11.pdf) · [Tabela lado a lado](resultados/tabela_I.csv) · [De Genaro: reprodução e comparação](nota_de_genaro.md) · [Dados e fontes](dados/README.md) · [Estimador em Python](estimate.py) · [Especificações alternativas](resultados/sensibilidade.csv)
 
 O que se consegue reproduzir da aplicação clássica do GMM sem acesso ao CRSP? Com o arquivo histórico disponibilizado por A. Ronald Gallant, as quatro estatísticas J do bloco de consumo de não duráveis mais serviços e retorno da NYSE coincidem com os valores publicados, às três casas decimais. Com dados públicos reconstruídos para não duráveis, as estatísticas são maiores nas quatro especificações. Nesse segundo bloco também não há rejeição a 5%, mas há uma diferença de decisão a 10% com duas defasagens: p = 0,068 na reconstrução contra 0,121 no artigo.
 
@@ -22,7 +22,7 @@ O estimador foi escrito para este trabalho. A configuração principal usa GMM i
 
 ## Reproduzir com um comando
 
-Ambiente de referência: Python 3.12. Após instalar as dependências, a execução não precisa de rede, senha nem arquivos externos. Os dois CSVs históricos contêm as séries transformadas; os insumos brasileiros congelados ficam em `dados/fontes_br/`. A partir desta pasta:
+Ambiente de referência: Python 3.12. Após instalar as dependências, a execução não precisa de rede, senha nem arquivos externos. Os dois CSVs históricos contêm as séries transformadas; os insumos brasileiros congelados ficam em `dados/fontes_br/`. Instale também R e o pacote `gmm` (`install.packages("gmm")` em R). A partir desta pasta:
 
 ```bash
 python -m venv .venv
@@ -31,7 +31,7 @@ python -m pip install -r requirements.txt
 python executar.py
 ```
 
-O script verifica a integridade dos dados, as datas, o posto das matrizes e a proximidade dos resultados com a errata; regenera o PDF, as tabelas comparativas, a análise de sensibilidade e o [manifesto](resultados/manifesto.json) com hashes e versões. A estimação é determinística e não usa sorteios.
+O script verifica a integridade dos dados, as datas, o posto das matrizes e a proximidade dos resultados com a errata; regenera o PDF, as tabelas comparativas, a análise de sensibilidade e o [manifesto](resultados/manifesto.json) com hashes e versões. A estimação é determinística; o Monte Carlo usa semente fixa. Sem R, use `python executar.py --sem-r` para rodar os módulos Python e recompor os slides com as estimativas em R já incluídas.
 
 ## Extensão brasileira e robustez
 
@@ -44,3 +44,8 @@ Nos EUA, os [retornos cruzados](resultados/retornos_cruzados.csv) mantêm o cons
 O [Monte Carlo](resultados/monte_carlo.csv) usa semente 6034 e 200 réplicas emparelhadas por cenário. Simula crescimento positivo e um retorno obtido invertendo a Euler com alpha = −2 e beta = 0,99. O erro é independente sob a nula; no cenário alternativo, acrescenta-se uma função do choque de consumo do período anterior. Com o mesmo GMM em duas etapas, rejeição nominal a 5% ocorre em 1,5% e 63,0% das réplicas, respectivamente. Os valores descrevem este desenho simulado, não o tamanho ou poder universal do teste J.
 
 **Reproduzibilidade.** `executar.py` regenera o checkpoint, seis tabelas adicionais, os slides e o manifesto de versões/hashes. Os dados congelados são pequenos e o script roda em CPU, sem downloads depois de instalar as dependências. A extensão não é uma reprodução da Tabela III nem uma comparação estrutural direta entre frequências mensal e trimestral.
+
+
+## Reprodução complementar: De Genaro e Astorino (2022)
+
+A [nota técnica](nota_de_genaro.md) compara a nossa equação de um ativo com o CCAPM de dez carteiras do [tutorial](https://doi.org/10.1590/1982-7849rac2022210287.por), usando o [depósito dos autores](https://doi.org/10.7910/DVN/ZQRNZA). Reproduzimos os valores centrais do script e auditamos suas diferenças em relação ao texto. Em duas etapas na Tabela 2, trocar a matriz incorreta (que usa o excesso contemporâneo da carteira 10 como instrumento) por aquela com consumo defasado altera J de 133,38 para 16,81 (p de <0,001 para 0,665). No Brasil, inspirados pelo sistema conjunto, acrescentamos uma proxy Selic real à Euler do Ibovespa, na mesma amostra. Os testes não rejeitam a 5%, mas a aversão ao risco muda de sinal. Mantemos separados a [comparação com o publicado](resultados/de_genaro_publicado.csv), os [experimentos de sensibilidade](resultados/de_genaro_estimas.csv), os [pontos da Figura 1](resultados/de_genaro_pricing.csv) e o [painel brasileiro](resultados/de_genaro_brasil.csv).

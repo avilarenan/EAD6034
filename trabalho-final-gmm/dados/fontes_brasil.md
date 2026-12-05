@@ -10,3 +10,7 @@ As fontes foram coletadas em 05/12/2026. O script arquiva as observações trans
 ## Informação do investidor
 
 O teste exige instrumentos conhecidos antes do retorno. Em 1º/10/2026, por exemplo, o consumo de 2026T3 ainda não tinha sido publicado (2/12/2026), nem o IPCA de setembro (9/10/2026). Um join só por trimestre trataria os dois como disponíveis. Dois trimestres de defasagem são uma margem prática para a divulgação, não uma reconstrução da safra então disponível. O consumo é revisado e a série populacional também é retrospectiva. Uma validação histórica estrita exige primeiras divulgações, suas datas e histórico de revisões. As realizações são medidas ex post. Não confundir essas realizações com os instrumentos.
+
+### Selic para a reprodução complementar
+
+BCB/Demab, [SGS 4390: Selic acumulada no mês](https://dadosabertos.bcb.gov.br/dataset/4390-taxa-de-juros---selic-acumulada-no-mes), ODbL. A cópia em `fontes_br/selic_bcb_4390.json` congela os valores públicos de jan/2000 a set/2026, coletados em 05/12/2026. API: `https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados?formato=json`. A série está em porcentagem mensal. Compõem-se três meses e deflaciona-se pelo IPCA entre os fechamentos de trimestre. É um benchmark realizado ex post; não representa um retorno real pré-determinado.

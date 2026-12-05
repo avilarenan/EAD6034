@@ -15,7 +15,7 @@ pdfmetrics.registerFontFamily('Vera', normal='Vera', bold='VeraBold')
 INK='#142839'; ACCENT='#176B66'; MUTE='#4A606A'; LIGHT='#EEF5F3'
 def pt(x,k=3):return f"{x:.{k}f}".replace('.',',')
 def pct(x):return pt(x*100,1)+'%'
-def build_slides(us,br,di,cr,mc,out):
+def build_slides(us,br,di,cr,mc,ga,ga_br,out):
     w,h=960,540
     c=canvas.Canvas(str(out),pagesize=(w,h),invariant=1)
     c.setTitle("GMM do consumo: reprodução e extensão brasileira")
@@ -57,7 +57,7 @@ def build_slides(us,br,di,cr,mc,out):
     y=page('1 / Pergunta','O consumo ajuda a explicar os retornos?')
     y=lines([('Questão.', 'O erro de apreçamento do modelo de consumo é previsível com os dados que o investidor já conhecia?'),
              ('Método.', 'Hansen (1982) fornece o GMM e o teste das restrições. Reproduzo a aplicação de Hansen e Singleton (1982), com os números corrigidos na errata de 1984.'),
-             ('Roteiro.', 'Reconstrução histórica nos EUA, sensibilidade à série de retorno, extensão trimestral para o Brasil e Monte Carlo.')],y,23)
+             ('Roteiro.', 'Reconstrução histórica nos EUA, robustez nos EUA, auditoria de De Genaro e Astorino (2022), extensão ao Brasil e Monte Carlo.')],y,23)
     end()
     y=page('2 / Modelo','O que o GMM faz com cada observação')
     y=p('u(t) = beta × retorno real bruto(t) × crescimento bruto do consumo(t)<super>alpha</super> − 1',55,y,23,ACCENT,bold=True,width=850)-19
@@ -86,7 +86,21 @@ def build_slides(us,br,di,cr,mc,out):
     y=lines([('Resultado.', 'Nas cinco variantes, a troca muda a decisão a 10%. A 5%, nenhuma rejeita.'),
              ('Limite.', 'Mudam retorno realizado e seus instrumentos. Carteira, deflator e safra estão misturados nessa troca.')],y,19)
     end()
-    y=page('6 / Extensão brasileira','Não rejeitar não torna a aversão ao risco precisa')
+    y=page('6 / Reprodução complementar','Quando o código não roda o modelo do artigo')
+    get=lambda v,m: ga[(ga.variant==v)&(ga.method==m)].iloc[0]
+    cases=[
+        ('Constante (Tabela 1), duas etapas','tabela1_original','twoStep'),
+        ('Tabela 2, script publicado','tabela2_literal','twoStep'),
+        ('Consumo defasado, duas etapas corrigido','tabela2_consumo_defasado','twoStep'),
+        ('Consumo defasado, iterado','tabela2_consumo_defasado','iterative'),
+    ]
+    rows=[['De Genaro e Astorino (2022)','Momentos','Aversão','p do J']]
+    for label,v,m in cases:
+        x=get(v,m);rows.append([label,str(x.moments),pt(x.gamma,2),'< 0,001' if x.p_value<.001 else pt(x.p_value)])
+    y=table(rows,y,[482,110,120,128],16)
+    y=lines([('O problema.', 'Em duas etapas, o código original usa o excesso de retorno da carteira 10 como instrumento contemporâneo e a remove como ativo. O texto usa consumo defasado e mantém as dez carteiras.')],y,19)
+    end()
+    y=page('7 / Extensão brasileira','Não rejeitar não torna a aversão ao risco precisa')
     labels=['2–3 lags, HAC(2)','Mesma amostra, sem HAC','2–4 lags, HAC(2)','Amostra até 2019','Amostra pós-2008']
     rows=[['Especificação','N','−alpha (EP)','J','p-valor']]
     for name,row in zip(labels,br.iloc[[0,1,2,4,5]].itertuples()):
@@ -94,13 +108,21 @@ def build_slides(us,br,di,cr,mc,out):
     y=table(rows,y,[343,80,177,110,130],17)
     p(f'Principal: {q.first_quarter}–{q.last_quarter}. Beta trimestral = {pt(q.beta)}. Em amostras alternativas, a aversão estimada muda de sinal.',55,y,19)
     end()
-    y=page('7 / Diagnósticos','O que muda quando testamos as hipóteses?')
+    y=page('8 / Extensão conjunta','A Selic muda as restrições testadas no Brasil')
+    brrows=[['2001T4–2026T3 (100 trimestres)','Momentos','Aversão','p do J']]
+    for label,x in zip(['Só Ibovespa','Ibovespa + proxy Selic real'],ga_br.itertuples()):
+        brrows.append([label,str(x.moments),pt(x.gamma,2),pt(x.p_value)])
+    y=table(brrows,y,[482,110,120,128],16)
+    y=lines([('Em comum.', 'Duas etapas, HAC e dois lags de consumo (2 e 3), além da constante. O modelo conjunto usa Euler para a Selic e para o excesso de retorno do Ibovespa, seguindo o desenho do tutorial.'),
+             ('Limite.', 'Selic acumulada e deflacionada por inflação realizada é proxy ex post, não um ativo real livre de risco. Dois ativos trimestrais não equivalem às onze séries mensais americanas.')],y,20)
+    end()
+    y=page('9 / Diagnósticos','O que muda quando testamos as hipóteses?')
     rows=[['ADF com constante','p-valor'],*[[r.series,pt(r.p_value)] for r in di.itertuples()]]
     y=table(rows,y,[610,230],16)
     y=lines([('Resíduos.', f'Ljung–Box(4) no erro de apreçamento principal: p = {pt(q.lb_p)}.'),
              ('Monte Carlo.', f'200 réplicas por cenário: rejeição a 5% em {pct(mc.iloc[0].rejeicao_5)} com momentos válidos e {pct(mc.iloc[1].rejeicao_5)} com erro previsível.')],y,18)
     end()
-    y=page('8 / Conclusão','O que a reprodução sustenta')
+    y=page('10 / Conclusão','O que a reprodução sustenta')
     y=lines([('1.', 'O teste J histórico é reproduzível com dados próximos aos originais. Trocar a série de retorno basta para alterar a decisão a 10% na reconstrução.'),
              ('2.', 'No Brasil, as restrições não são rejeitadas nas especificações apresentadas; a aversão ao risco é imprecisa e sensível aos instrumentos e à amostra.'),
              ('3.', 'Para ir além: vintages por data de publicação e estimação conjunta dos retornos da Tabela III. O repositório gera as tabelas e estes slides com um único comando.')],y,22)

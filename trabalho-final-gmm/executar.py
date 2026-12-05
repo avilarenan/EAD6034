@@ -1,18 +1,22 @@
 """Regenera a entrega do checkpoint, usando os dois painéis mensais fornecidos."""
 from pathlib import Path
-import sys, hashlib, json, platform
+import argparse, hashlib, json, platform
 from importlib.metadata import version
 import pandas as pd
 from estimate import run
 from report import build
 from extensao import brazil, cross, monte_carlo
 from slides import build_slides
+from de_genaro import reproduce
 
 ROOT = Path(__file__).resolve().parent
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def main():
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--sem-r",action="store_true",help="Usa tabelas de De Genaro já calculadas, sem reestimar em R")
+    args = cli.parse_args()
     out = ROOT / "resultados"
     out.mkdir(exist_ok=True)
     entradas = {
@@ -39,13 +43,14 @@ def main():
     mc = monte_carlo(out)
     if not (mc.validas == mc.reps).all():
         raise RuntimeError("Falhas de estimação no Monte Carlo; veja monte_carlo_replicas.csv.")
-    build_slides(df, br, di, cr, mc, out / "seminario_final.pdf")
-    tracked = [p for p in (ROOT / "dados").rglob("*") if p.is_file()] + list(ROOT.glob("*.py"))
-    tracked += list(out.rglob("*.csv")) + sorted(out.glob("*.pdf"))
+    ga, ga_br, ga_pricing = reproduce(ROOT, out, frozen=args.sem_r)
+    build_slides(df, br, di, cr, mc, ga, ga_br, out / "seminario_final.pdf")
+    tracked = [p for p in (ROOT / "dados").rglob("*") if p.is_file()] + list(ROOT.glob("*.py")) + list(ROOT.glob("*.R"))
+    tracked += list(out.rglob("*.csv")) + sorted(out.glob("*.pdf")) + list(out.glob("de_genaro_versoes.txt"))
     manifest = {"python":platform.python_version(), "packages":{x:version(x) for x in ("numpy","pandas","scipy","reportlab","statsmodels","patsy")},
                 "sha256":{p.relative_to(ROOT).as_posix():digest(p) for p in sorted(tracked)}}
     (out / "manifesto.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
-    print(f"Tabela I (8 linhas), Brasil, robustez, Monte Carlo e slides verificados: {out}")
+    print(f"Tabela I (8 linhas), Brasil, robustez, Monte Carlo, De Genaro e slides verificados: {out}")
 
 if __name__=="__main__":
     main()
