@@ -26,14 +26,14 @@ PUBLISHED_NDS = {
 }
 
 
-def assemble(data, lag, trim):
+def assemble(data, lag, trim, first_lag=1):
     """Target row s: z=(1,R[s-1],x[s-1],...,R[s-L],x[s-L]); no future instruments."""
-    if not lag <= trim < len(data):
+    if not (1 <= first_lag <= lag <= trim < len(data)):
         raise ValueError("Invalid lag or trim")
     values = data[["gross_real_return", "gross_cons_growth"]].to_numpy()
-    aligned = [values[trim-j:len(values)-j] for j in range(1, lag+1)]
+    aligned = [values[trim-j:len(values)-j] for j in range(first_lag, lag+1)]
     instruments = np.column_stack([np.ones(len(values)-trim), *aligned])
-    if np.linalg.matrix_rank(instruments) != 1 + 2*lag:
+    if np.linalg.matrix_rank(instruments) != 1 + 2*(lag-first_lag+1):
         raise ValueError("Singular instrument matrix")
     # Re-express the SAME moment restrictions in orthogonal coordinates for stability.
     # Identity weight after QR equals inverse instrument second moment on original scale.
@@ -41,8 +41,10 @@ def assemble(data, lag, trim):
     return orth * np.sqrt(len(orth)), values[trim:, 0], np.log(values[trim:, 1])
 
 
-def fit(data, lag, trim, iterated=False, centered=False):
-    z, r, logx = assemble(data, lag, trim)
+def fit(data, lag, trim, iterated=False, centered=False, first_lag=1, hac_lags=0):
+    z, r, logx = assemble(data, lag, trim, first_lag)
+    if not 0 <= hac_lags < len(z):
+        raise ValueError("Invalid HAC lag count")
     n, q = z.shape
     b = z.mean(axis=0)
     def estimate_fixed_weight(s):
@@ -76,13 +78,19 @@ def fit(data, lag, trim, iterated=False, centered=False):
         h = (beta*f - 1.)[:, None]*z
         D = z.T @ np.column_stack([beta*f*logx, f])/n
         return h, D
+    def covariance(m):
+        v = m-m.mean(axis=0) if centered else m
+        s = v.T @ v/n
+        for k in range(1, hac_lags+1):
+            cross = v[k:].T @ v[:-k]/n
+            s += (1-k/(hac_lags+1))*(cross+cross.T)
+        return s
     s = np.eye(q)
     prelim = estimate_fixed_weight(s)
     prev = prelim
     for step in range(2, 102):
         m, _ = moments(prev)
-        v = m-m.mean(axis=0) if centered else m
-        s = v.T @ v/n  # horizon one: contemporaneous moment covariance
+        s = covariance(m)
         theta = estimate_fixed_weight(s)
         if not iterated or np.max(np.abs(theta-prev)) < 2e-7:
             break
@@ -92,8 +100,7 @@ def fit(data, lag, trim, iterated=False, centered=False):
     m, d = moments(theta)
     # Two-step sandwich evaluated at final theta, using the SAME weight as the final fit.
     # At convergence of iterated GMM it reduces to the efficient-GMM covariance.
-    v = m-m.mean(axis=0) if centered else m
-    s_final = v.T @ v/n
+    s_final = covariance(m)
     wd = np.linalg.solve(s, d)
     bread = d.T @ wd
     influence = np.linalg.solve(bread, wd.T)

@@ -1,0 +1,5 @@
+series,ADF,p_value,lag,n
+log consumo real per capita,-0.939190103,0.774792833,0,104
+log Ibovespa real,-1.73133237,0.415045665,0,104
+crescimento log consumo,-10.2296816,5.06731643e-18,0,103
+retorno log real,-11.2266211,1.95336207e-20,0,103

@@ -5,6 +5,8 @@ from importlib.metadata import version
 import pandas as pd
 from estimate import run
 from report import build
+from extensao import brazil, cross, monte_carlo
+from slides import build_slides
 
 ROOT = Path(__file__).resolve().parent
 def digest(path):
@@ -32,12 +34,18 @@ def main():
     if not (len(archive)==4 and (archive.delta_j.abs()<0.0005).all() and (archive.delta_alpha.abs()<0.0006).all()):
         raise RuntimeError("Comparação do painel histórico com a errata fora da tolerância.")
     build(df, out / "checkpoint_19_11.pdf")
-    tracked = list((ROOT / "dados").glob("*.csv")) + list(ROOT.glob("*.py"))
-    tracked += list(out.rglob("*.csv")) + [out / "checkpoint_19_11.pdf"]
-    manifest = {"python":platform.python_version(), "packages":{x:version(x) for x in ("numpy","pandas","scipy","reportlab")},
+    br, di = brazil(ROOT, out)
+    cr = cross(ROOT, out)
+    mc = monte_carlo(out)
+    if not (mc.validas == mc.reps).all():
+        raise RuntimeError("Falhas de estimação no Monte Carlo; veja monte_carlo_replicas.csv.")
+    build_slides(df, br, di, cr, mc, out / "seminario_final.pdf")
+    tracked = [p for p in (ROOT / "dados").rglob("*") if p.is_file()] + list(ROOT.glob("*.py"))
+    tracked += list(out.rglob("*.csv")) + sorted(out.glob("*.pdf"))
+    manifest = {"python":platform.python_version(), "packages":{x:version(x) for x in ("numpy","pandas","scipy","reportlab","statsmodels","patsy")},
                 "sha256":{p.relative_to(ROOT).as_posix():digest(p) for p in sorted(tracked)}}
     (out / "manifesto.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
-    print(f"Oito linhas da Tabela I verificadas. PDF: {out/'checkpoint_19_11.pdf'}")
+    print(f"Tabela I (8 linhas), Brasil, robustez, Monte Carlo e slides verificados: {out}")
 
 if __name__=="__main__":
     main()

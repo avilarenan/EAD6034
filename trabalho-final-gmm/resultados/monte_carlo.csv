@@ -1,0 +1,3 @@
+cenario,reps,validas,rejeicao_5,mc_se,media_alpha,mean_beta
+válido,200,200,0.015,0.00859505672,-2.11689962,0.990233156
+violado,200,200,0.63,0.03413942,-1.82331122,0.985970476
