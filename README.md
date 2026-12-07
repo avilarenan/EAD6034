@@ -8,9 +8,15 @@ Repositório dos trabalhos da disciplina EAD6034 da FEA-USP.
 
 Simulação, Engle–Granger, Johansen e VECM para juros americanos de 1 e 5 anos. As 52 métricas comparadas conferem entre as duas linguagens. Inclui dados públicos locais, respostas do exercício e configuração para executar no Codespaces.
 
-## Trabalho final multivariado — Hansen (1982)
+## Trabalho final — GMM do consumo
 
-[Checkpoint de 19/11 (PDF)](trabalho-final-gmm/resultados/checkpoint_19_11.pdf) · [Dados, estimador e reprodução em Python](trabalho-final-gmm/README.md). Oito linhas da Tabela I da aplicação Hansen–Singleton, comparadas com a errata de 1984.
+[Enunciado original (DOCX)](trabalho-final-gmm/enunciado_original.docx) · [Slides finais](trabalho-final-gmm/resultados/seminario_final.pdf) · [Roteiro](trabalho-final-gmm/roteiro_seminario.md) · [Resultados e instruções de reprodução](trabalho-final-gmm/README.md)
+
+- **Reprodução histórica:** implementamos o GMM de Hansen (1982) para a aplicação de Hansen–Singleton e comparamos oito linhas da Tabela I corrigida. Quatro estatísticas J coincidem a três casas decimais com dados históricos; as outras quatro usam uma reconstrução pública e são reportadas separadamente. Com consumo fixo, trocar a série de retorno muda a decisão a 10%, mas não a 5%, no caso de duas defasagens.
+- **Auditoria de De Genaro e Astorino (2022):** reproduzimos o script em R, conferimos as Tabelas 1–2, reconstruímos os pontos da Figura 1 e corrigimos a especificação em duas etapas da Tabela 2. O p-valor de J passa de menos de 0,001 na execução literal para 0,665 (i.i.d.) ou 0,280 (HAC) na especificação descrita no artigo.
+- **Extensão brasileira e robustez:** estimamos o modelo com consumo real per capita e Ibovespa real em 100 trimestres; comparamos também um sistema conjunto com uma proxy ex post da Selic real. O teste J não rejeita a 5%, mas a aversão estimada muda de sinal na comparação conjunta. A entrega inclui diagnósticos, análise de sensibilidade e 400 estimações de Monte Carlo em dois cenários.
+
+A entrega não reivindica reprodução integral da Tabela I nem da Tabela III de Hansen–Singleton. Com as dependências Python e R instaladas, `python executar.py` regenera tabelas e slides a partir dos dados versionados.
 
 ## Desafio 5 - VAR de petróleo e inflação (Palazzi)
 
